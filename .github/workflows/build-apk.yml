@@ -2,31 +2,19 @@ name: Build BANU CRICKET STADIUM APK
 
 on:
   workflow_dispatch:
-  push:
-    branches:
-      - main
 
 jobs:
   build:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Download project
+      - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Extract ZIP
+      - name: Extract Android project
         run: |
-          unzip -o BANU_Cricket_Stadium_Cloud_Build.zip -d extracted
-
-      - name: Find Android project
-        id: project
-        run: |
-          FILE=$(find extracted -name settings.gradle -o -name settings.gradle.kts | head -n 1)
-          if [ -z "$FILE" ]; then
-            echo "Android project settings file not found"
-            exit 1
-          fi
-          echo "dir=$(dirname "$FILE")" >> "$GITHUB_OUTPUT"
+          unzip -o BANU_Cricket_Stadium_Cloud_Build.zip -d project
+          find project -name settings.gradle -o -name settings.gradle.kts
 
       - name: Setup Java
         uses: actions/setup-java@v4
@@ -39,15 +27,16 @@ jobs:
         with:
           gradle-version: '8.9'
 
-      - name: Setup Android
+      - name: Setup Android SDK
         uses: android-actions/setup-android@v3
 
       - name: Build APK
-        working-directory: ${{ steps.project.outputs.dir }}
-        run: gradle assembleDebug
+        run: |
+          cd "$(dirname "$(find project -name settings.gradle -o -name settings.gradle.kts | head -n 1)")"
+          gradle assembleDebug
 
-      - name: Save APK
+      - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: BANU-Cricket-Stadium-APK
-          path: ${{ steps.project.outputs.dir }}/app/build/outputs/apk/debug/app-debug.apk
+          name: BANU-CRICKET-STADIUM-APK
+          path: project/**/app/build/outputs/apk/debug/app-debug.apk
